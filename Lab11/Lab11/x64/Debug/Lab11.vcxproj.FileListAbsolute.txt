@@ -1,0 +1,4 @@
+D:\STUDY\4 курс\CG\ComputerGraphicsFIIT\Lab11\x64\Debug\glew32d.dll
+D:\STUDY\4 курс\CG\ComputerGraphicsFIIT\Lab11\x64\Debug\sfml-system-d-3.dll
+D:\STUDY\4 курс\CG\ComputerGraphicsFIIT\Lab11\x64\Debug\sfml-window-d-3.dll
+D:\STUDY\4 курс\CG\ComputerGraphicsFIIT\Lab11\Lab11\x64\Debug\Lab11.vcxproj.Up2Date
