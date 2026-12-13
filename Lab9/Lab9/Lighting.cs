@@ -7,19 +7,19 @@ namespace Lab9
     {
         public static Color Lambert(Point3D normal, Point3D worldPos, Point3D lightPos, Color objectColor)
         {
-            if (normal.Length() <= 1e-9)
+            if (normal.Length() <= 1e-9) //нормаль +-нулевая - черный возвращаем
                 return Color.Black;
 
-            Point3D n = normal.Copy();
+            Point3D n = normal.Copy(); //беру копию нормали и нормализую её, копия тк программа может юзать нормаль в других местах
             n.Normalize();
 
-            Point3D toLight = lightPos - worldPos;
+            Point3D toLight = lightPos - worldPos; //вектор от точки поверхности к источнику света, если близко -черный, иначе нормальзуем
             if (toLight.Length() <= 1e-9)
                 return Color.Black;
             toLight.Normalize();
 
-            double diffuse = Math.Max(0.0, Point3D.Dot(n, toLight));
-            const double ambient = 0.15;
+            double diffuse = Math.Max(0.0, Point3D.Dot(n, toLight)); //скалярное произведение (свет падает на поверхность +- 1, под острым углом - 0-1, поверхность отвернута от света <0, приводим к 0)
+            const double ambient = 0.15;//минимальная подсветка
             double intensity = ambient + (1.0 - ambient) * diffuse;
 
             int r = Clamp(objectColor.R * intensity);
@@ -28,16 +28,7 @@ namespace Lab9
             return Color.FromArgb(r, g, b);
         }
 
-        public static Color LambertBarycentric(
-            Point3D n1, Point3D n2, Point3D n3,
-            Point3D p1, Point3D p2, Point3D p3,
-            double k1, double k2, double k3,
-            Point3D lightPos, Color objectColor)
-        {
-            Point3D normal = n1 * k1 + n2 * k2 + n3 * k3;
-            Point3D pos = p1 * k1 + p2 * k2 + p3 * k3;
-            return Lambert(normal, pos, lightPos, objectColor);
-        }
+        
 
         private static int Clamp(double v)
         {

@@ -7,23 +7,23 @@ namespace Lab9
     {
         public static void FillTriangle(Point3D a, Point3D b, Point3D c, int width, int height, Action<int, double, double, double, double> onPixel)
         {
-            double area = Edge(a, b, c.X, c.Y);
+            double area = Edge(a, b, c.X, c.Y); //считаем площадь, если +-0 -скип
             if (Math.Abs(area) < 1e-6)
                 return;
 
-            int minX = Math.Max(0, (int)Math.Floor(Math.Min(a.X, Math.Min(b.X, c.X))));
+            int minX = Math.Max(0, (int)Math.Floor(Math.Min(a.X, Math.Min(b.X, c.X)))); //ограничивающий прямоугольник
             int maxX = Math.Min(width - 1, (int)Math.Ceiling(Math.Max(a.X, Math.Max(b.X, c.X))));
             int minY = Math.Max(0, (int)Math.Floor(Math.Min(a.Y, Math.Min(b.Y, c.Y))));
             int maxY = Math.Min(height - 1, (int)Math.Ceiling(Math.Max(a.Y, Math.Max(b.Y, c.Y))));
 
-            for (int y = minY; y <= maxY; y++)
+            for (int y = minY; y <= maxY; y++) //перебираем коорды с центрами пикселей
             {
                 for (int x = minX; x <= maxX; x++)
                 {
                     double px = x + 0.5;
                     double py = y + 0.5;
 
-                    double k1 = Edge(b, c, px, py) / area;
+                    double k1 = Edge(b, c, px, py) / area; //барицентрические веса
                     double k2 = Edge(c, a, px, py) / area;
                     double k3 = Edge(a, b, px, py) / area;
 
