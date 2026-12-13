@@ -356,7 +356,7 @@ int main()
 
         InitTask1();
         //InitTask2();
-        //InitTask3(g_shapeFirst, g_shapeCount);
+        InitTask3(g_shapeFirst, g_shapeCount);
 
         GL_CALL(glClearColor(0.0f, 0.0f, 0.0f, 1.0f));
 
@@ -406,15 +406,15 @@ int main()
                 DrawTask1();
             //else if (currentMode == 1)
             //    DrawTask2(g_geometryVao, g_geometryVbo, g_shapeFirst, g_shapeCount);
-            //else
-            //    DrawTask3();
+            else
+                DrawTask3();
 
             window.display();
         }
 
         ReleaseTask1();
         //ReleaseTask2();
-        //ReleaseTask3();
+        ReleaseTask3();
 
         window.close();
     }
