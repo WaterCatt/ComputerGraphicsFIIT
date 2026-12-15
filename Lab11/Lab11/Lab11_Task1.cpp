@@ -392,7 +392,7 @@ int main()
 
                 if (const auto* mouseButton = event->getIf<sf::Event::MouseButtonPressed>())
                 {
-                    if (mouseButton->button == sf::Mouse::Button::Right)
+                    if (mouseButton->button == sf::Mouse::Button::Right || mouseButton->button == sf::Mouse::Button::Left)
                         currentMode = (currentMode + 1) % 3;
                 }
             }
