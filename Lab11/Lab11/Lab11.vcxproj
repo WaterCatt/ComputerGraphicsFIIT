@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Lab11_Task1.cpp" />
+    <ClCompile Include="Lab11_Task2.cpp" />
     <ClCompile Include="Lab11_Task3.cpp" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
