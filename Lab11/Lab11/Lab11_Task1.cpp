@@ -41,7 +41,7 @@ const char* FragmentShaderSource = R"(
     out vec4 color;
 
     void main() {
-        color = vec4(0.0, 1.0, 0.0, 1.0);
+        color = vec4(0.0, 0.0, 1.0, 1.0);
     }
 )";
 
@@ -211,14 +211,14 @@ void InitGeometry()
 {
     g_positions.clear();
 
-    vector<Point> quadrilateral = {
+    vector<Point> quadcoord = {
         { -0.88f, -0.22f },
         { -0.82f,  0.22f },
         { -0.42f,  0.22f },
         { -0.36f, -0.22f }
     };
 
-    DrawRange quadrilateralRange = AddPolygon(quadrilateral);
+    DrawRange quadRange = AddPolygon(quadcoord);
 
     DrawRange fanRange = AddFan(
         0.0f,
@@ -244,11 +244,11 @@ void InitGeometry()
 
     DrawRange pentagonRange = AddPolygon(pentagon);
 
-    g_shapeFirst[0] = quadrilateralRange.first;
+    g_shapeFirst[0] = quadRange.first;
     g_shapeFirst[1] = fanRange.first;
     g_shapeFirst[2] = pentagonRange.first;
 
-    g_shapeCount[0] = quadrilateralRange.count;
+    g_shapeCount[0] = quadRange.count;
     g_shapeCount[1] = fanRange.count;
     g_shapeCount[2] = pentagonRange.count;
 }
