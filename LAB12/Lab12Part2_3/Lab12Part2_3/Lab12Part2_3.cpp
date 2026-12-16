@@ -1,6 +1,4 @@
 ﻿#include <GL/glew.h>
-#define NOMINMAX
-#include <windows.h>
 #include <SFML/Graphics/Image.hpp>
 #include <SFML/Window.hpp>
 #include <algorithm>
@@ -10,16 +8,13 @@
 #include <stdexcept>
 #include <string>
 
-static GLuint program, vao, vbo;
-static GLuint textures[2];
-constexpr GLuint texCoordLocation = 2;
-GLint angleXLocation, angleYLocation;
-static GLint aspectLocation, modeLocation, blendLocation;
-float angleX = 0.4f, angleY = 0.6f;
-static int mode = 2;
+static GLuint program, vao, vbo, textures[2];
+static GLint angleXLocation, angleYLocation, modeLocation, blendLocation;
+static float angleX = 0.4f, angleY = 0.6f;
+static int mode = 1;
 static int blendStep = 5;
 
-struct Vertex 
+struct Vertex
 {
 	GLfloat x, y, z, r, g, b, u, v;
 };
@@ -100,14 +95,14 @@ void InitVBO()
 		{ -0.5f, -0.5f,  0.5f,  0, 0, 1,  0, 1 },
 	};
 
-	GLint coord;
+	GLint coord, vertexColor, texCoord;
 	GL_CALL(coord = glGetAttribLocation(program, "coord"));
-	if (coord == -1) throw std::runtime_error("Не найден coord");
-
-	GLint vertexColor;
 	GL_CALL(vertexColor = glGetAttribLocation(program, "vertexColor"));
-	if (vertexColor == -1) throw std::runtime_error("Не найден vertexColor");
+	GL_CALL(texCoord = glGetAttribLocation(program, "texCoord"));
 
+	if (coord == -1) throw std::runtime_error("coord not found");
+	if (vertexColor == -1) throw std::runtime_error("vertexColor not found");
+	if (texCoord == -1) throw std::runtime_error("texCoord not found");
 
 	GL_CALL(glGenVertexArrays(1, &vao));
 	GL_CALL(glBindVertexArray(vao));
@@ -120,55 +115,56 @@ void InitVBO()
 	GL_CALL(glVertexAttribPointer(coord, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr));
 
 	GL_CALL(glEnableVertexAttribArray(vertexColor));
-	GL_CALL(glVertexAttribPointer(vertexColor, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-		reinterpret_cast<const void*>(offsetof(Vertex, r))));
+	GL_CALL(glVertexAttribPointer(vertexColor, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(offsetof(Vertex, r))));
 
-	GL_CALL(glEnableVertexAttribArray(texCoordLocation));
-	GL_CALL(glVertexAttribPointer(texCoordLocation, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-		reinterpret_cast<const void*>(offsetof(Vertex, u))));
+	GL_CALL(glEnableVertexAttribArray(texCoord));
+	GL_CALL(glVertexAttribPointer(texCoord, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(offsetof(Vertex, u))));
 
 	GL_CALL(glBindBuffer(GL_ARRAY_BUFFER, 0));
 	GL_CALL(glBindVertexArray(0));
 }
 
-void InitTextures()
+GLint GetUniform(const char* name)
 {
-	wchar_t exePath[32768];
-	DWORD length = GetModuleFileNameW(nullptr, exePath, static_cast<DWORD>(sizeof(exePath) / sizeof(*exePath)));
-	if (length == 0 || length >= sizeof(exePath) / sizeof(*exePath))
-		throw std::runtime_error("Не удалось определить путь к программе");
+	GLint location;
+	GL_CALL(location = glGetUniformLocation(program, name));
+	if (location == -1) throw std::runtime_error(std::string("Не найден ") + name);
+	return location;
+}
 
-	const auto textureDir = std::filesystem::path(exePath).parent_path() / "textures";
-	const char* files[] = { "sunset.png", "moon.png" };
+void InitTextures(const std::filesystem::path& textureDir)
+{
+	const char* files[] = { "d.jpg", "b.jpg" };
 	GL_CALL(glGenTextures(2, textures));
-	for (int i = 0; i < 2; ++i)
+
+	for (int i = 0; i < 2; i++)
 	{
 		sf::Image image;
+
 		if (!image.loadFromFile(textureDir / files[i]))
-			throw std::runtime_error(std::string("Не удалось загрузить textures/") + files[i]);
+		{
+			throw std::runtime_error(std::string("Это конец ") + files[i]);
+		}
+
 		image.flipVertically();
 		const auto size = image.getSize();
 
 		GL_CALL(glActiveTexture(GL_TEXTURE0 + i));
 		GL_CALL(glBindTexture(GL_TEXTURE_2D, textures[i]));
-		GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR));
-		GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR));
-		GL_CALL(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.x, size.y, 0, GL_RGBA,
-			GL_UNSIGNED_BYTE, image.getPixelsPtr()));
-		GL_CALL(glGenerateMipmap(GL_TEXTURE_2D));
+		GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR));
+		GL_CALL(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.x, size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, image.getPixelsPtr()));
 	}
 }
 
-void Init()
+void Init(const std::filesystem::path& textureDir)
 {
 	const char* vertexSource = R"(
 #version 330 core
 in vec3 coord;
 in vec3 vertexColor;
-layout(location = 2) in vec2 texCoord;
+in vec2 texCoord;
 uniform float angleY;
 uniform float angleX;
-uniform float aspect;
 out vec3 interpolatedColor;
 out vec2 uv;
 
@@ -180,7 +176,7 @@ void main()
 	float y = coord.y*cos(angleX)-z*sin(angleX);
 	z = coord.y*sin(angleX)+z*cos(angleX);
 
-	gl_Position = vec4(x / max(aspect, 1.0), y * min(aspect, 1.0), -z, 1.0);
+	gl_Position = vec4(x, y, -z, 1.0);
 	interpolatedColor = vertexColor;
 	uv = texCoord;
 }
@@ -199,8 +195,12 @@ out vec4 color;
 void main()
 {
 	vec4 first = texture(firstTexture, uv);
-	vec4 other = mode == 2 ? vec4(interpolatedColor, 1.0) : texture(secondTexture, uv);
-	color = mix(first, other, blend);
+	vec4 second = texture(secondTexture, uv);
+
+	if (mode == 1)
+		color = mix(first, vec4(interpolatedColor, 1.0), blend);
+	else
+		color = mix(first, second, blend);
 }
 )";
 
@@ -218,43 +218,30 @@ void main()
 		throw std::runtime_error(std::string("Ошибка сборки шейдерной программы:\n") + log);
 	}
 
-	GL_CALL(angleXLocation = glGetUniformLocation(program, "angleX"));
-	if (angleXLocation == -1) throw std::runtime_error("Не найден angleX");
-
-	GL_CALL(angleYLocation = glGetUniformLocation(program, "angleY"));
-	if (angleYLocation == -1) throw std::runtime_error("Не найден angleY");
-
-	GL_CALL(aspectLocation = glGetUniformLocation(program, "aspect"));
-	GL_CALL(modeLocation = glGetUniformLocation(program, "mode"));
-	GL_CALL(blendLocation = glGetUniformLocation(program, "blend"));
-
-	GLint firstTextureLocation, secondTextureLocation;
-	GL_CALL(firstTextureLocation = glGetUniformLocation(program, "firstTexture"));
-	GL_CALL(secondTextureLocation = glGetUniformLocation(program, "secondTexture"));
-	if (aspectLocation == -1 || modeLocation == -1 || blendLocation == -1 ||
-		firstTextureLocation == -1 || secondTextureLocation == -1)
-		throw std::runtime_error("Не найдена uniform-переменная");
+	angleXLocation = GetUniform("angleX");
+	angleYLocation = GetUniform("angleY");
+	modeLocation = GetUniform("mode");
+	blendLocation = GetUniform("blend");
 
 	GL_CALL(glUseProgram(program));
-	GL_CALL(glUniform1i(firstTextureLocation, 0));
-	GL_CALL(glUniform1i(secondTextureLocation, 1));
+	GL_CALL(glUniform1i(GetUniform("firstTexture"), 0));
+	GL_CALL(glUniform1i(GetUniform("secondTexture"), 1));
 	GL_CALL(glUseProgram(0));
 
 	InitVBO();
-	InitTextures();
+	InitTextures(textureDir);
 	GL_CALL(glEnable(GL_DEPTH_TEST));
 }
 
 void Draw(sf::Vector2u size)
 {
-	if (size.x == 0 || size.y == 0) return;
-	GL_CALL(glViewport(0, 0, size.x, size.y));
+	int side = std::min(size.x, size.y);
+	GL_CALL(glViewport((size.x - side) / 2, (size.y - side) / 2, side, side));
 	GL_CALL(glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT));
 	GL_CALL(glUseProgram(program));
 
 	GL_CALL(glUniform1f(angleXLocation, angleX));
 	GL_CALL(glUniform1f(angleYLocation, angleY));
-	GL_CALL(glUniform1f(aspectLocation, static_cast<float>(size.x) / size.y));
 	GL_CALL(glUniform1i(modeLocation, mode));
 	GL_CALL(glUniform1f(blendLocation, blendStep / 10.0f));
 
@@ -272,7 +259,21 @@ void Release()
 	GL_CALL(glDeleteProgram(program));
 }
 
-int main()
+void KeyPressed(sf::Keyboard::Key key)
+{
+	using Key = sf::Keyboard::Key;
+	if (key == Key::A) angleY -= 0.05f;
+	if (key == Key::D) angleY += 0.05f;
+	if (key == Key::W) angleX -= 0.05f;
+	if (key == Key::S) angleX += 0.05f;
+
+	if (key == Key::Num1) mode = 1;
+	if (key == Key::Num2) mode = 2;
+	if (key == Key::Left && blendStep > 0) blendStep--;
+	if (key == Key::Right && blendStep < 10) blendStep++;
+}
+
+int main(int argc, char* argv[])
 {
 	sf::ContextSettings settings;
 	settings.majorVersion = 3;
@@ -280,8 +281,7 @@ int main()
 	settings.attributeFlags = sf::ContextSettings::Core;
 	settings.depthBits = 24;
 
-	sf::Window window(sf::VideoMode({1280, 720}), "Lab 12 | 2/3: mode | Left/Right: mix | WASD: rotate",
-		sf::State::Windowed, settings);
+	sf::Window window(sf::VideoMode({1280, 720}), "lab 12 2_3", sf::State::Windowed, settings);
 
 	if (glewInit() != GLEW_OK || !GLEW_VERSION_3_3)
 	{
@@ -291,28 +291,18 @@ int main()
 
 	try
 	{
-		Init();
+		const auto textureDir = std::filesystem::path(argv[0]).parent_path() / "textures";
+		Init(textureDir);
 
 		bool running = true;
-		while (running && window.isOpen())
+		while (running)
 		{
 			while (const auto event = window.pollEvent())
 			{
 				if (event->is<sf::Event::Closed>()) running = false;
 
 				if (const auto* key = event->getIf<sf::Event::KeyPressed>())
-				{
-					if (key->code == sf::Keyboard::Key::A) angleY -= 0.05f;
-					if (key->code == sf::Keyboard::Key::D) angleY += 0.05f;
-
-					if (key->code == sf::Keyboard::Key::W) angleX -= 0.05f;
-					if (key->code == sf::Keyboard::Key::S) angleX += 0.05f;
-
-					if (key->code == sf::Keyboard::Key::Num2) mode = 2;
-					if (key->code == sf::Keyboard::Key::Num3) mode = 3;
-					if (key->code == sf::Keyboard::Key::Left) blendStep = std::max(0, blendStep - 1);
-					if (key->code == sf::Keyboard::Key::Right) blendStep = std::min(10, blendStep + 1);
-				}
+					KeyPressed(key->code);
 			}
 
 			if (!running) break;

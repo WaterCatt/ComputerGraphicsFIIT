@@ -18,11 +18,5 @@
     <ClCompile Include="Lab12Part2_3.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <Content Include="textures\sunset.png">
-      <Filter>Файлы ресурсов</Filter>
-    </Content>
-    <Content Include="textures\moon.png">
-      <Filter>Файлы ресурсов</Filter>
-    </Content>
   </ItemGroup>
 </Project>
