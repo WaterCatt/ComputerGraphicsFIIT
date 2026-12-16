@@ -11,9 +11,10 @@ namespace CornellRoom
     class Figure
     {
         public Shape Type;
-        public Vector3 Center, Color;
-        public float Size;
         public Material Mat;
+        public Vector3 Center;
+        public Vector3 Color;
+        public float Size;
 
         public Figure(Shape type, Vector3 center, float size, Vector3 color, Material mat = Material.Matte)
         {
