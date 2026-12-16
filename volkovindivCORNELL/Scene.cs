@@ -29,24 +29,31 @@ namespace CornellRoom
     class Scene
     {
         private const float eps = 0.0001f;
-        private Vector3[] normals = { -Vector3.UnitX, Vector3.UnitX, -Vector3.UnitY, Vector3.UnitY, -Vector3.UnitZ, Vector3.UnitZ };
+        private Vector3[] normals = {
+            new Vector3(-1, 0, 0),
+            new Vector3(1, 0, 0),
+            new Vector3(0, -1, 0),
+            new Vector3(0, 1, 0),
+            new Vector3(0, 0, -1),
+            new Vector3(0, 0, 1)
+        };
         private List<Figure> objects = new List<Figure>();
         public List<Vector3> Lights = new List<Vector3>();
         private Vector3 mirrorWall;
 
         public Scene(Material ball, Material cube, int wall)
         {
-            if (wall == 1) mirrorWall = -Vector3.UnitX;
-            if (wall == 2) mirrorWall = Vector3.UnitX;
-            if (wall == 3) mirrorWall = Vector3.UnitZ;
-            if (wall == 4) mirrorWall = -Vector3.UnitY;
+            if (wall == 1) mirrorWall = normals[0];
+            if (wall == 2) mirrorWall = normals[1];
+            if (wall == 3) mirrorWall = normals[5];
+            if (wall == 4) mirrorWall = normals[2];
 
-            Lights.Add(new Vector3(-2, 3, -2));
+            Lights.Add(new Vector3(0, 3, 0));
 
-            objects.Add(new Figure(Shape.Ball, new Vector3(0.9f, -3.1f, -0.5f), 0.9f, new Vector3(1, 0.6f, 0), ball));
-            objects.Add(new Figure(Shape.Cube, new Vector3(-1.6f, -3.3f, 0.3f), 0.7f, new Vector3(0.8f), cube));
-            objects.Add(new Figure(Shape.Cube, new Vector3(1.6f, -2.8f, 2), 1.2f, new Vector3(0.1f, 0.2f, 0.8f)));
-            objects.Add(new Figure(Shape.Ball, new Vector3(-1.6f, -3, 2.5f), 1, new Vector3(0.6f, 0.1f, 0.6f)));
+            objects.Add(new Figure(Shape.Ball, new Vector3(2.3f, -3f, 0f), 1f, new Vector3(1f, 1f, 1f), ball));
+            objects.Add(new Figure(Shape.Cube, new Vector3(-2.3f, -3f, 0f), 1f, new Vector3(0, 0, 1), cube));
+            objects.Add(new Figure(Shape.Cube, new Vector3(2f, -2f, 3f), 2f, new Vector3(1f, 0f, 0f)));
+            objects.Add(new Figure(Shape.Ball, new Vector3(-2f, -3.3f, 3f), 0.7f, new Vector3(0.3f, 0.9f, 0.2f)));
         }
 
         public Bitmap Draw(int width, int height)
@@ -54,7 +61,8 @@ namespace CornellRoom
             Bitmap image = new Bitmap(width, height);
             Vector3 eye = new Vector3(0, 0, -3.9f);
             Vector3 front = Vector3.Normalize(new Vector3(0, -0.5f, 1));
-            Vector3 up = Vector3.Cross(front, Vector3.UnitX);
+            Vector3 right = new Vector3(1, 0, 0);
+            Vector3 up = Vector3.Cross(front, right);
 
             for (int y = 0; y < height; y++)
             {
@@ -62,7 +70,8 @@ namespace CornellRoom
                 {
                     float dx = x + 0.5f - width / 2f;
                     float dy = height / 2f - y - 0.5f;
-                    Vector3 dir = Vector3.Normalize(dx * Vector3.UnitX + dy * up + height * 0.5f * front);
+
+                    Vector3 dir = Vector3.Normalize(dx * right + dy * up + height * 0.5f * front);
                     Vector3 color = Trace(eye, dir, 6);
                     color = Vector3.Clamp(color, Vector3.Zero, Vector3.One);
                     int r = (int)(255 * MathF.Sqrt(color.X));
@@ -159,8 +168,8 @@ namespace CornellRoom
             Material mat = n == mirrorWall ? Material.Mirror : Material.Matte;
             Vector3 color = new Vector3(0.8f);
 
-            if (n == -Vector3.UnitX) color = new Vector3(0.8f, 0.05f, 0.05f);
-            if (n == Vector3.UnitX) color = new Vector3(0.05f, 0.6f, 0.1f);
+            if (n == new Vector3(-1, 0, 0)) color = new Vector3(0.8f, 0.05f, 0.05f);
+            if (n == new Vector3(1, 0, 0)) color = new Vector3(0.05f, 0.6f, 0.1f);
 
             foreach (Figure f in objects)
             {
