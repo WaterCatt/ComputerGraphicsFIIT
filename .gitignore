@@ -89,6 +89,7 @@ ipch/
 *.ipdb
 *.lastbuildstate
 *.obj
+!model.obj
 *.o
 *.lo
 *.res
