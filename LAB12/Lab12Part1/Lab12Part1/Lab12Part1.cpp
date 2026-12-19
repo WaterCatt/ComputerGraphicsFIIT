@@ -38,17 +38,16 @@ const Vertex vertices[] = {
 
 const char* vertexSource = R"(
     #version 330 core
-    layout(location = 0) in vec3 coord;
+    layout(location = 0) in vec3 coord; //номера атрибутов
     layout(location = 1) in vec3 vertexColor;
     layout(location = 2) in vec2 texCoord;
 
-    uniform vec3 offset;
-    uniform float aspect;
+    uniform vec3 offset; //смещение по xyz
+    uniform float aspect; //отношение сторон
     out vec3 interpolatedColor;
     out vec2 uv;
 
     void main() {
-        // Координаты уже задают нужный поворот к наблюдателю.
         vec3 p = coord + offset;
         p.z -= 3.0;
 

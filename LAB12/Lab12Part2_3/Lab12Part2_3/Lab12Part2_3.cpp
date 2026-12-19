@@ -134,7 +134,7 @@ GLint GetUniform(const char* name)
 
 void InitTextures(const std::filesystem::path& textureDir)
 {
-	const char* files[] = { "d.jpg", "b.jpg" };
+	const char* files[] = { "d.jpg", "c.jpg" };
 	GL_CALL(glGenTextures(2, textures));
 
 	for (int i = 0; i < 2; i++)

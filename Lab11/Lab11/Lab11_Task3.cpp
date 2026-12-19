@@ -74,11 +74,11 @@ void AddColoredVertex(
     });
 }
 
-void GetFanColor(GLfloat t, GLfloat color[3])
+void GetFanColor(GLfloat t, GLfloat color[3]) // t показывает положение вдоль дуги (0.0 - начало, 1.0 - конец)
 {
     GLfloat angle = 2.0f * TASK3_PI * t;
 
-    color[0] = 0.5f + 0.5f * static_cast<GLfloat>(cos(angle));
+    color[0] = 0.5f + 0.5f * static_cast<GLfloat>(cos(angle)); //чтобы преобразовать (-1,1) в (0,1)
     color[1] = 0.5f + 0.5f * static_cast<GLfloat>(cos(angle - 2.0f * TASK3_PI / 3.0f));
     color[2] = 0.5f + 0.5f * static_cast<GLfloat>(cos(angle - 4.0f * TASK3_PI / 3.0f));
 }
@@ -108,7 +108,7 @@ void InitTask3(const GLint* first, const GLsizei* count)
 
     const GLint quadrilateralMap[6] = { 0, 1, 2, 0, 2, 3 };
 
-    for (GLsizei i = 0; i < count[0]; ++i)
+    for (GLsizei i = 0; i < count[0]; ++i) //идёт по номерам вершин четырёхугольника
     {
         GLint colorIndex = quadrilateralMap[i];
         AddColoredVertex(vertices, first[0] + i, quadrilateralColors[colorIndex]);
@@ -121,7 +121,7 @@ void InitTask3(const GLint* first, const GLsizei* count)
         GLfloat firstColor[3];
         GLfloat secondColor[3];
 
-        GetFanColor(static_cast<GLfloat>(i) / TASK3_FAN_SEGMENTS, firstColor);
+        GetFanColor(static_cast<GLfloat>(i) / TASK3_FAN_SEGMENTS, firstColor); //i /48
         GetFanColor(static_cast<GLfloat>(i + 1) / TASK3_FAN_SEGMENTS, secondColor);
 
         GLint vertexIndex = first[1] + i * 3;
@@ -159,7 +159,7 @@ void InitTask3(const GLint* first, const GLsizei* count)
     GL_CALL(glBindVertexArray(g_vao3));
     GL_CALL(glBindBuffer(GL_ARRAY_BUFFER, g_vbo3));
 
-    GL_CALL(glBufferData(
+    GL_CALL(glBufferData( //льём данные
         GL_ARRAY_BUFFER,
         static_cast<GLsizeiptr>(vertices.size() * sizeof(ColoredVertex)),
         vertices.data(),
