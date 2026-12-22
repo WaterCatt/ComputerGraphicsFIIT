@@ -3,43 +3,67 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace std;
+using sf::Keyboard::Key;
+using sf::Keyboard::isKeyPressed;
 
-void HandleTask4Event(const sf::Event&)
+static const sf::Vector3f start(0, 4, 8);
+static const float startAngle = -std::atan(start.y / start.z);
+static sf::Vector3f position = start;
+static float angleX = startAngle, angleY = 0;
+
+void HandleTask4Event(const sf::Event& event)
 {
+    const auto* key = event.getIf<sf::Event::KeyPressed>();
+    if (key && key->code == Key::R)
+    {
+        position = start;
+        angleX = startAngle;
+        angleY = 0;
+    }
 }
 
-void UpdateTask4(sf::Window& window, GLfloat, GLfloat* view, GLfloat* projection)
+void UpdateTask4(sf::Window& window, GLfloat deltaTime, GLfloat* view, GLfloat* projection)
 {
-    constexpr GLfloat PI = 3.14159265358979323846f;
-    constexpr GLfloat NEAR_PLANE = 0.1f;
-    constexpr GLfloat FAR_PLANE = 100.0f;
-
-    GLfloat angle = 30.0f * PI / 180.0f;
-    GLfloat c = cos(angle);
-    GLfloat s = sin(angle);
-
-    GLfloat fixedView[16] = {
-        1.0f, 0.0f, 0.0f, 0.0f,
-        0.0f, c, s, 0.0f,
-        0.0f, -s, c, 0.0f,
-        0.0f, 0.0f, -8.0f, 1.0f
-    };
-
-    copy(fixedView, fixedView + 16, view);
-
     sf::Vector2u size = window.getSize();
+    if (size.x == 0 || size.y == 0) return;
 
-    GLfloat aspect = size.x != 0 && size.y != 0? static_cast<GLfloat>(size.x) / static_cast<GLfloat>(size.y) : 1.0f;
+    if (!window.hasFocus()) deltaTime = 0;
+    float turn = 1.5f * deltaTime;
+    if (isKeyPressed(Key::Left)) angleY -= turn;
+    if (isKeyPressed(Key::Right)) angleY += turn;
+    if (isKeyPressed(Key::Up)) angleX += turn;
+    if (isKeyPressed(Key::Down)) angleX -= turn;
+    angleX = std::clamp(angleX, -1.55f, 1.55f);
 
-    GLfloat f = 1.0f / tan(45.0f * PI / 360.0f);
+    sf::Vector3f front(std::sin(angleY) * std::cos(angleX), std::sin(angleX), -std::cos(angleY) * std::cos(angleX));
+    sf::Vector3f right = front.cross({0, 1, 0}).normalized();
+    sf::Vector3f up = right.cross(front);
 
-    GLfloat fixedProjection[16] = {
-        f / aspect, 0.0f, 0.0f, 0.0f,
-        0.0f, f, 0.0f, 0.0f,
-        0.0f, 0.0f, (FAR_PLANE + NEAR_PLANE) / (NEAR_PLANE - FAR_PLANE), -1.0f,
-        0.0f, 0.0f, 2.0f * FAR_PLANE * NEAR_PLANE / (NEAR_PLANE - FAR_PLANE), 0.0f
+    float step = 3.0f * deltaTime;
+    if (isKeyPressed(Key::W)) position += front * step;
+    if (isKeyPressed(Key::S)) position -= front * step;
+    if (isKeyPressed(Key::A)) position -= right * step;
+    if (isKeyPressed(Key::D)) position += right * step;
+    if (isKeyPressed(Key::Q)) position.y -= step;
+    if (isKeyPressed(Key::E)) position.y += step;
+
+    GLfloat viewMatrix[16] = {
+        right.x, up.x, -front.x, 0,
+        right.y, up.y, -front.y, 0,
+        right.z, up.z, -front.z, 0,
+        -right.dot(position), -up.dot(position), front.dot(position), 1
     };
+    std::copy(viewMatrix, viewMatrix + 16, view);
 
-    copy(fixedProjection, fixedProjection + 16, projection);
+    float aspect = float(size.x) / size.y;
+    float f = 1.0f / std::tan(45.0f * 3.14159265f / 360.0f);
+    float zNear = 0.1f, zFar = 100.0f;
+
+    GLfloat projectionMatrix[16] = {
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (zFar + zNear) / (zNear - zFar), -1,
+        0, 0, 2 * zFar * zNear / (zNear - zFar), 0
+    };
+    std::copy(projectionMatrix, projectionMatrix + 16, projection);
 }
