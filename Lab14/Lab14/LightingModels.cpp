@@ -54,8 +54,7 @@ vec3 cookTorrance(vec3 albedo, vec3 N, vec3 L, vec3 V, vec3 radiance)
 
     float m2 = materialRoughness * materialRoughness;
     float NdotH2 = NdotH * NdotH;
-    float D = exp((NdotH2 - 1.0) / (m2 * NdotH2)) /
-        (4.0 * m2 * NdotH2 * NdotH2);
+    float D = exp((NdotH2 - 1.0) / (m2 * NdotH2)) / (4.0 * m2 * NdotH2 * NdotH2);
 
     float G = min(1.0, min(2.0 * NdotH * NdotV / VdotH, 2.0 * NdotH * NdotL / VdotH));
 
