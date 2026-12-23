@@ -187,17 +187,24 @@ namespace CornellRoom
             Vector3 p = start + best * dir;
 
             bool inside = Vector3.Dot(dir, n) > 0;
+
             if (inside) n = -n;
 
-            if (mat == Material.Matte || depth == 0)
-                return color * GetLight(p, n);
+            if (mat == Material.Matte || depth == 0) return color * GetLight(p, n);
 
-            if (mat == Material.Mirror)
-                return Trace(p + eps * n, Vector3.Reflect(dir, n), depth - 1);
+            Vector3 reflec = Trace(p + eps * n, Vector3.Reflect(dir, n), depth - 1);
 
-            Vector3 behind = Trace(p + eps * dir, dir, depth - 1);
-            if (inside) return behind;
-            return 0.7f * behind + 0.3f * color * GetLight(p, n);
+            if (mat == Material.Mirror) return reflec;
+
+            float k = inside ? 1.2f / 1f : 1f / 1.2f;
+            float cos = -Vector3.Dot(dir, n);
+
+            float d = 1 - k * k * (1 - cos * cos);
+            if (d < 0) return reflec;
+
+            Vector3 newDir = k * dir + (k * cos - MathF.Sqrt(d)) * n;
+            Vector3 refrac = Trace(p - eps * n, Vector3.Normalize(newDir), depth - 1);
+            return 0.1f * reflec + 0.9f * refrac;
         }
     }
 }
