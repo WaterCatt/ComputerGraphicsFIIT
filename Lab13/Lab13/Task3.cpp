@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+﻿#include <GL/glew.h>
 #include <cmath>
 
 void UpdateTask3(GLfloat elapsedTime, GLfloat (*modelMatrices)[16], GLsizei modelCount)
@@ -24,13 +24,13 @@ void UpdateTask3(GLfloat elapsedTime, GLfloat (*modelMatrices)[16], GLsizei mode
 
     for (GLsizei i = 0; i < modelCount; ++i)
     {
-        const ModelParameters& model = models[i < parameterCount ? i : parameterCount - 1];
+        const ModelParameters& model = models[i < parameterCount ? i : parameterCount - 1]; //эт шоб если добавить еще объект ему применились свойства последнего
         GLfloat orbitAngle = model.initialAngle + model.orbitSpeed * elapsedTime;
         GLfloat rotationAngle = model.rotationSpeed * elapsedTime;
         GLfloat c = std::cos(rotationAngle) * model.scale;
         GLfloat s = std::sin(rotationAngle) * model.scale;
 
-        GLfloat matrix[16] = {
+        GLfloat matrix[16] = { //в формате column-major масштабирование × вращение вокруг Y × одинаковое масштабирование по всем осям
             c, 0.0f, -s, 0.0f,
             0.0f, model.scale, 0.0f, 0.0f,
             s, 0.0f, c, 0.0f,
