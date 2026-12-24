@@ -15,18 +15,23 @@ struct Light
     float angleY = 0;
 };
 
-static Light point = {{1.8f, 1.5f, 0.3f}, 1.6f};
-static Light sun = {{}, 0.65f, -0.9f, 0.6f};
-static Light spot = {{0, 3.5f, 3}, 3.0f, -0.75f};
+enum LightType { Point, Sun, Spot };
+
+static Light lights[] =
+{
+    {{1.8f, 1.5f, 0.3f}, 1.6f},
+    {{}, 0.65f, -0.9f, 0.6f},
+    {{0, 3.5f, 3}, 3.0f, -0.75f}
+};
+
 static float spotAngle = 18.0f;
-static Light* current = &point;
 
 const char* LightShaderSource()
 {
     return R"(
 struct LightSample
 {
-    vec3 direction; // от фрагмента к источнику
+    vec3 direction;
     vec3 radiance;
 };
 
@@ -41,22 +46,17 @@ uniform vec3 spotDirection;
 uniform float spotIntensity;
 uniform float spotCosCutoff;
 
-LightSample localLight(vec3 position, vec3 worldPosition, vec3 intensity)
+LightSample pointLight(vec3 worldPosition)
 {
-    vec3 direction = position - worldPosition;
+    vec3 direction = pointPosition - worldPosition;
     float d = length(direction);
 
     if (d < 0.0001) return LightSample(vec3(0, 1, 0), vec3(0));
 
     float attenuation = 1.0 / (1.0 + 0.14 * d + 0.07 * d * d);
-
-    return LightSample(direction / d, intensity * attenuation);
-}
-
-LightSample pointLight(vec3 worldPosition)
-{
     vec3 color = vec3(1.0, 0.65, 0.3);
-    return localLight(pointPosition, worldPosition, color * pointIntensity);
+
+    return LightSample(direction / d, color * pointIntensity * attenuation);
 }
 
 LightSample directionalLight(vec3 worldPosition)
@@ -67,7 +67,13 @@ LightSample directionalLight(vec3 worldPosition)
 
 LightSample spotLight(vec3 worldPosition)
 {
-    LightSample light = localLight(spotPosition, worldPosition, vec3(spotIntensity));
+    vec3 direction = spotPosition - worldPosition;
+    float d = length(direction);
+
+    if (d < 0.0001) return LightSample(vec3(0, 1, 0), vec3(0));
+
+    float attenuation = 1.0 / (1.0 + 0.14 * d + 0.07 * d * d);
+    LightSample light = LightSample(direction / d, vec3(spotIntensity * attenuation));
 
     float spotEffect = dot(spotDirection, -light.direction);
 
@@ -88,46 +94,48 @@ static sf::Vector3f Direction(const Light& light)
     return sf::Vector3f(x, y, z);
 }
 
+static void Change(float& value, Key minus, Key plus, float step)
+{
+    if (isKeyPressed(minus)) value -= step;
+    if (isKeyPressed(plus)) value += step;
+}
+
 static void UpdateLights(float deltaTime)
 {
-    if (isKeyPressed(Key::Num1)) current = &point;
-    if (isKeyPressed(Key::Num2)) current = &sun;
-    if (isKeyPressed(Key::Num3)) current = &spot;
+    static LightType current = Point;
 
-    if (isKeyPressed(Key::Hyphen)) current->intensity -= deltaTime;
-    if (isKeyPressed(Key::Equal)) current->intensity += deltaTime;
+    if (isKeyPressed(Key::Num1)) current = Point;
+    if (isKeyPressed(Key::Num2)) current = Sun;
+    if (isKeyPressed(Key::Num3)) current = Spot;
 
-    if (current->intensity < 0) current->intensity = 0;
+    Light& light = lights[current];
 
-    if (current != &sun)
+    Change(light.intensity, Key::Hyphen, Key::Equal, deltaTime);
+    if (light.intensity < 0) light.intensity = 0;
+
+    if (current != Sun)
     {
         float step = 2.0f * deltaTime;
 
-        if (isKeyPressed(Key::I)) current->position.z -= step;
-        if (isKeyPressed(Key::K)) current->position.z += step;
-        if (isKeyPressed(Key::J)) current->position.x -= step;
-        if (isKeyPressed(Key::L)) current->position.x += step;
-        if (isKeyPressed(Key::U)) current->position.y -= step;
-        if (isKeyPressed(Key::O)) current->position.y += step;
+        Change(light.position.x, Key::J, Key::L, step);
+        Change(light.position.y, Key::U, Key::O, step);
+        Change(light.position.z, Key::I, Key::K, step);
     }
 
-    if (current != &point)
+    if (current != Point)
     {
         float turn = 1.5f * deltaTime;
 
-        if (isKeyPressed(Key::F)) current->angleY -= turn;
-        if (isKeyPressed(Key::H)) current->angleY += turn;
-        if (isKeyPressed(Key::T)) current->angleX += turn;
-        if (isKeyPressed(Key::G)) current->angleX -= turn;
+        Change(light.angleX, Key::G, Key::T, turn);
+        Change(light.angleY, Key::F, Key::H, turn);
 
-        if (current->angleX > 1.57f) current->angleX = 1.57f;
-        if (current->angleX < -1.57f) current->angleX = -1.57f;
+        if (light.angleX > 1.57f) light.angleX = 1.57f;
+        if (light.angleX < -1.57f) light.angleX = -1.57f;
     }
 
-    if (current == &spot)
+    if (current == Spot)
     {
-        if (isKeyPressed(Key::LBracket)) spotAngle -= 30.0f * deltaTime;
-        if (isKeyPressed(Key::RBracket)) spotAngle += 30.0f * deltaTime;
+        Change(spotAngle, Key::LBracket, Key::RBracket, 30.0f * deltaTime);
 
         if (spotAngle < 1) spotAngle = 1;
         if (spotAngle > 89) spotAngle = 89;
@@ -147,16 +155,16 @@ void SetLightUniforms(GLuint program)
     if (deltaTime > 0.1f) deltaTime = 0.1f;
     if (GetActiveWindow()) UpdateLights(deltaTime);
 
-    SetVector(program, "pointPosition", point.position);
-    glUniform1f(glGetUniformLocation(program, "pointIntensity"), point.intensity);
+    SetVector(program, "pointPosition", lights[Point].position);
+    glUniform1f(glGetUniformLocation(program, "pointIntensity"), lights[Point].intensity);
 
-    SetVector(program, "sunDirection", Direction(sun));
-    glUniform1f(glGetUniformLocation(program, "sunIntensity"), sun.intensity);
+    SetVector(program, "sunDirection", Direction(lights[Sun]));
+    glUniform1f(glGetUniformLocation(program, "sunIntensity"), lights[Sun].intensity);
 
     float cutoff = cos(spotAngle * 3.14159265f / 180.0f);
 
-    SetVector(program, "spotPosition", spot.position);
-    SetVector(program, "spotDirection", Direction(spot));
-    glUniform1f(glGetUniformLocation(program, "spotIntensity"), spot.intensity);
+    SetVector(program, "spotPosition", lights[Spot].position);
+    SetVector(program, "spotDirection", Direction(lights[Spot]));
+    glUniform1f(glGetUniformLocation(program, "spotIntensity"), lights[Spot].intensity);
     glUniform1f(glGetUniformLocation(program, "spotCosCutoff"), cutoff);
 }
